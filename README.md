@@ -1,40 +1,145 @@
 # Customer Segmentation, Cohort Retention & Churn Prediction
 
-## Project Overview
-End-to-end customer analytics project on 1M+ e-commerce transactions using RFM modelling, cohort retention analysis, and ML-based churn prediction.
+An end-to-end customer analytics project using the **UCI Online Retail II** dataset. The workflow combines SQL-based data preparation, RFM customer segmentation, cohort retention analysis, geographic revenue analysis, and a temporally validated churn/return-propensity model.
 
-**Tools:** PostgreSQL, Microsoft Excel, Python (scikit-learn, pandas)  
-**Dataset:** UCI Online Retail II - 1,067,371 raw transactions  
-**Techniques:** Window functions, PERCENT_RANK, DATE_TRUNC, Cohort Analysis, Logistic Regression
+> **Model evaluation note:** The earlier notebook derived the churn label from the RFM `Lost` segment while also using RFM variables as predictors. That creates target leakage. Its 94.06% accuracy is therefore **not reported as a valid model result**. The updated modelling approach uses a fixed temporal cutoff and a future observation window.
 
-## Project Steps
+## Project at a glance
 
-| File | Description |
-|------|-------------|
-| 01_data_cleaning.sql | Removed nulls, cancellations, returns → 805,531 clean records |
-| 02_rfm_scores.sql | RFM scoring using PERCENT_RANK window functions |
-| 03_segment_summary.sql | Revenue & customer count by segment |
-| 04_cohort_retention.sql | Monthly cohort retention heatmap |
-| 05_country_analysis.sql | Geographic revenue distribution |
-| churn_prediction.ipynb | Logistic Regression churn prediction model (Python) |
+| Component | Scope |
+|---|---|
+| Dataset | UCI Online Retail II |
+| Raw transaction rows | 1,067,371 |
+| Clean transaction rows | 805,531 |
+| Customers in RFM analysis | 5,891 |
+| RFM segments | 7 |
+| SQL | PostgreSQL |
+| Python | pandas, NumPy, scikit-learn, XGBoost |
+| Business intelligence | Excel cohort heatmap and summary workbook |
 
-## Key Findings
-- **Champions** (12.4% of customers) -> **50.85% of total revenue**
-- **Lost segment** (24.5% of customers) -> only 2.2% of revenue
-- **65% customer churn** at Month 1 post first purchase
-- **Month 11 retention spike** (49.5%) = Christmas seasonality effect
-- **UK = 82.98%** of total revenue - high geographic concentration risk
+## Business questions
 
-## ML Extension: Churn Prediction
-- Built **Logistic Regression** model to predict customer churn using RFM features
-- Achieved **94.06% accuracy** on test set (1,179 customers)
-- Precision: 93% | Recall: 82% for churned class
-- Enables proactive retention targeting for high-risk customers
+1. Which customers contribute the greatest share of revenue?
+2. Which customer groups may need retention or reactivation campaigns?
+3. How does customer retention change across acquisition cohorts?
+4. How concentrated is revenue by geography?
+5. Can historical customer behaviour help identify customers who do not return in a defined future period?
 
-## Excel Deliverable
-`customer_segmentation_analysis.xlsx` contains 5 sheets:
-- **Cohort Heatmap** - monthly retention % with conditional color scale
-- **rfm** - segment summary with revenue contribution
-- **country** - geographic revenue distribution
-- **RFM Details** - all 5,891 customers with scores and segments
-- **Summary** - key findings and project overview
+## Workflow
+
+```text
+UCI Online Retail II
+        |
+        v
+Data cleaning & validation (PostgreSQL)
+        |
+        +------> RFM metrics and 7 customer segments
+        |                    |
+        |                    v
+        |             Segment-level insights
+        |
+        +------> Cohort retention analysis
+        |
+        +------> Country-level revenue analysis
+        |
+        v
+Temporal customer modelling (Python)
+        |
+        v
+Evaluation and retention recommendations
+```
+
+## Key findings
+
+- **Champions:** 12.4% of customers contribute **50.85% of revenue**.
+- **Lost segment:** 24.5% of customers contribute approximately **2.2% of revenue**.
+- **Early retention:** Cohort analysis indicates approximately **65% Month-1 churn/drop-off** after the first purchase. This is a cohort-retention observation, not the label used by the predictive model.
+- **Seasonality:** A Month-11 retention increase was observed in the cohort output; the Christmas-seasonality explanation should be treated as an interpretation, not a proven causal finding.
+- **Geographic concentration:** The United Kingdom contributes **82.98% of revenue**, indicating concentration in one market.
+
+## Churn / return prediction: temporal validation
+
+The predictive task is defined using time rather than an RFM segment:
+
+- **Cutoff date:** 1 June 2011.
+- **Feature window:** customer transaction history available before the cutoff.
+- **Target window:** whether a customer makes a qualifying repeat purchase in the following 90 days.
+- **Leakage control:** post-cutoff transactions are used only to construct the target, not to calculate model features.
+- **Evaluation:** a held-out evaluation of the temporal target, rather than a random split of a label derived from the RFM segment.
+
+The updated version of the notebook should be treated as the source of truth for the final model metrics. The notebook compares Logistic Regression and XGBoost and calculates ROC-AUC, accuracy, precision, recall and F1 on a held-out test split. **No fixed performance score is claimed in this README**: run the notebook against the documented dataset to reproduce the current metrics. Model performance is dataset- and cutoff-specific; it does not establish that every customer labelled as a non-returner has permanently churned.
+
+## Repository structure
+
+```text
+.
+├── 01_data_cleaning.sql
+├── 02_rfm_scores.sql
+├── 03_segment_summary.sql
+├── 04_cohort_retention.sql
+├── 05_country_analysis.sql
+├── churn_prediction.ipynb
+├── customer_segmentation_analysis.xlsx
+├── requirements.txt
+├── .gitignore
+└── data/
+    └── README.md
+```
+
+## How to run
+
+### 1. Get the dataset
+
+Download **Online Retail II** from the [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/502/online+retail+ii). Place the workbook in the local `data/` directory. The raw dataset is not committed to this repository.
+
+### 2. Run the SQL workflow
+
+1. Create a PostgreSQL database.
+2. Import the transaction data into a table named `online_retail`.
+3. Run the SQL files in numeric order: `01` through `05`.
+4. Review the output tables and queries before exporting any results.
+
+The SQL scripts assume the source table contains the Online Retail II fields used in the queries, including `Invoice`, `StockCode`, `Description`, `Quantity`, `InvoiceDate`, `Price`, `CustomerID`, and `Country`.
+
+### 3. Set up Python
+
+```bash
+python -m venv .venv
+```
+
+Activate the environment, then install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Open `churn_prediction.ipynb` in Jupyter and follow the dataset path and execution notes in the first section of the notebook.
+
+## Tools and techniques
+
+- **SQL / PostgreSQL:** CTEs, window functions, `PERCENT_RANK()`, date functions, aggregations, joins and cohort calculations.
+- **Python:** data preparation, customer-level feature engineering and model evaluation.
+- **Customer analytics:** Recency, Frequency, Monetary value, segmentation and cohort retention.
+- **Model evaluation:** temporal target construction, ROC-AUC, recall and classification metrics.
+- **Excel:** cohort heatmap, RFM details, segment summary and country analysis.
+
+## Business recommendations
+
+- Protect high-value Champions with loyalty benefits and personalised engagement.
+- Build win-back campaigns for Lost and At-Risk customers, prioritising by historical value rather than sending the same offer to everyone.
+- Investigate the sharp first-month retention drop through onboarding, product discovery and post-purchase communication experiments.
+- Monitor non-UK market performance and test targeted growth initiatives to reduce geographic revenue concentration.
+- Use model scores to prioritise outreach experiments; measure incremental impact with a control group before scaling campaigns.
+
+## Limitations
+
+- Historical transaction patterns do not explain why a customer stopped purchasing.
+- A 90-day non-return label is an operational prediction target, not proof of permanent churn.
+- Results depend on the selected cutoff date, observation window and data-cleaning rules.
+- The observed associations and seasonal patterns are not causal conclusions.
+- Model metrics should be regenerated from the notebook and documented dataset version before external use.
+
+## Author
+
+**Pooja Jain**  
+[GitHub](https://github.com/Pooja-Jain01) · [LinkedIn](https://www.linkedin.com/in/poojajain54/)
