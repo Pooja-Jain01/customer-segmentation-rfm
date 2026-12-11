@@ -67,7 +67,7 @@ The predictive task is defined using time rather than an RFM segment:
 - **Leakage control:** post-cutoff transactions are used only to construct the target, not to calculate model features.
 - **Evaluation:** a held-out evaluation of the temporal target, rather than a random split of a label derived from the RFM segment.
 
-The updated version of the notebook should be treated as the source of truth for the final model metrics. The recorded XGBoost result is **ROC-AUC 0.82 and recall 78%**. These figures should be re-run against the included data and notebook before being used as a production claim. Model performance is dataset- and cutoff-specific; it does not establish that every customer labelled as a non-returner has permanently churned.
+The updated version of the notebook should be treated as the source of truth for the final model metrics. The notebook compares Logistic Regression and XGBoost and calculates ROC-AUC, accuracy, precision, recall and F1 on a held-out test split. **No fixed performance score is claimed in this README**: run the notebook against the documented dataset to reproduce the current metrics. Model performance is dataset- and cutoff-specific; it does not establish that every customer labelled as a non-returner has permanently churned.
 
 ## Repository structure
 
