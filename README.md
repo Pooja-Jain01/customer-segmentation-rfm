@@ -1,6 +1,6 @@
 # Customer Segmentation, Cohort Retention & Churn Prediction
 
-An end-to-end customer analytics project using the **UCI Online Retail II** dataset. The workflow combines SQL-based data preparation, RFM customer segmentation, cohort retention analysis, geographic revenue analysis, and a temporally validated churn/return-propensity model.
+An end-to-end customer analytics project using the **UCI Online Retail II** dataset. The workflow combines SQL-based data preparation, RFM customer segmentation, cohort retention analysis, geographic revenue analysis, and a time-defined churn/return-propensity model.
 
 > **Model evaluation note:** The earlier notebook derived the churn label from the RFM `Lost` segment while also using RFM variables as predictors. That creates target leakage. Its 94.06% accuracy is therefore **not reported as a valid model result**. The updated modelling approach uses a fixed temporal cutoff and a future observation window.
 
@@ -57,7 +57,7 @@ Evaluation and retention recommendations
 - **Seasonality:** A Month-11 retention increase was observed in the cohort output; the Christmas-seasonality explanation should be treated as an interpretation, not a proven causal finding.
 - **Geographic concentration:** The United Kingdom contributes **82.98% of revenue**, indicating concentration in one market.
 
-## Churn / return prediction: temporal validation
+## Churn / return prediction: time-based target and holdout evaluation
 
 The predictive task is defined using time rather than an RFM segment:
 
@@ -65,9 +65,9 @@ The predictive task is defined using time rather than an RFM segment:
 - **Feature window:** customer transaction history available before the cutoff.
 - **Target window:** whether a customer makes a qualifying repeat purchase in the following 90 days.
 - **Leakage control:** post-cutoff transactions are used only to construct the target, not to calculate model features.
-- **Evaluation:** a held-out evaluation of the temporal target, rather than a random split of a label derived from the RFM segment.
+- **Evaluation:** a stratified random holdout within the single cutoff cohort. This is not a later-period out-of-time validation; testing generalisation across later cutoffs remains future work.
 
-The updated version of the notebook should be treated as the source of truth for the final model metrics. The notebook compares Logistic Regression and XGBoost and calculates ROC-AUC, accuracy, precision, recall and F1 on a held-out test split. **No fixed performance score is claimed in this README**: run the notebook against the documented dataset to reproduce the current metrics. Model performance is dataset- and cutoff-specific; it does not establish that every customer labelled as a non-returner has permanently churned.
+The updated notebook calculates metrics for this single-cutoff experiment. Because the test split is random within the same cutoff cohort, it should be treated as an initial holdout evaluation—not proof of performance on a later time period. The notebook compares Logistic Regression and XGBoost and calculates ROC-AUC, accuracy, precision, recall and F1 on a held-out test split. **No fixed performance score is claimed in this README**: run the notebook against the documented dataset to reproduce the current metrics. Model performance is dataset- and cutoff-specific; it does not establish that every customer labelled as a non-returner has permanently churned.
 
 ## Repository structure
 
